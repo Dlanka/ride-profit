@@ -2,11 +2,13 @@ import { useState, useMemo } from 'react';
 import {
   Navigation, Route, Fuel, Wrench, Gauge, Banknote,
   CheckCircle2, AlertTriangle, AlertCircle, RotateCcw,
-  Sparkles, Car, Clock, Percent
+  Sparkles, Car, Clock, Percent, Calculator, Radio
 } from 'lucide-react';
 import { calcTripCostDetails, formatLKR } from '../utils/calculations';
+import LiveGpsMeter from './LiveGpsMeter';
 
-export default function TripCostTab({ t, settings }) {
+export default function TripCostTab({ t, settings, setSettings }) {
+  const [meterMode, setMeterMode] = useState('manual'); // 'manual' | 'gps'
   const [calcMode, setCalcMode] = useState('direct'); // 'direct' | 'odometer'
   const [distance, setDistance] = useState('');
   const [startOdo, setStartOdo] = useState('');
@@ -109,7 +111,7 @@ export default function TripCostTab({ t, settings }) {
           </div>
         </div>
 
-        {(distance || startOdo || endOdo || waitingMinutes) && (
+        {meterMode === 'manual' && (distance || startOdo || endOdo || waitingMinutes) && (
           <button
             type="button"
             onClick={handleClear}
@@ -121,7 +123,39 @@ export default function TripCostTab({ t, settings }) {
         )}
       </div>
 
-      {/* Input Card */}
+      {/* Top Mode Switch: Manual Estimate | Live GPS Meter */}
+      <div className="flex bg-slate-900 border border-slate-800 rounded-xl p-1 gap-1 shadow-md">
+        <button
+          type="button"
+          onClick={() => setMeterMode('manual')}
+          className={`flex-1 py-2.5 px-2.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 whitespace-nowrap ${
+            meterMode === 'manual'
+              ? 'bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 shadow-sm'
+              : 'text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <Calculator className="w-3.5 h-3.5 shrink-0" />
+          <span>{t.modeManualEstimate || 'Manual Estimate'}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMeterMode('gps')}
+          className={`flex-1 py-2.5 px-2.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 whitespace-nowrap ${
+            meterMode === 'gps'
+              ? 'bg-amber-500/20 border border-amber-500/50 text-amber-300 shadow-sm'
+              : 'text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <Radio className="w-3.5 h-3.5 shrink-0" />
+          <span>{t.modeLiveGpsMeter || 'Live GPS Meter'}</span>
+        </button>
+      </div>
+
+      {meterMode === 'gps' ? (
+        <LiveGpsMeter t={t} settings={settings} setSettings={setSettings} />
+      ) : (
+        <>
+          {/* Input Card */}
       <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3.5 shadow-lg shadow-black/20">
         {/* Calculation Mode Toggle Segmented Pills */}
         <div className="flex bg-slate-950 border border-slate-800 rounded-xl p-1 gap-1">
@@ -903,6 +937,8 @@ export default function TripCostTab({ t, settings }) {
             <span>🚕 Meter Fare</span>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

@@ -82,7 +82,7 @@ function App() {
           <HireCheckTab t={t} settings={settings} />
         )}
         {activeTab === 'tripCost' && (
-          <TripCostTab t={t} settings={settings} />
+          <TripCostTab t={t} settings={settings} setSettings={setSettings} />
         )}
         {activeTab === 'settings' && (
           <SettingsTab t={t} settings={settings} setSettings={setSettings} />
