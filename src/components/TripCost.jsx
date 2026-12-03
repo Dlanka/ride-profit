@@ -2,12 +2,12 @@ import { useState, useMemo } from 'react';
 import {
   Navigation, Route, Fuel, Wrench, Gauge, Banknote,
   CheckCircle2, AlertTriangle, AlertCircle, RotateCcw,
-  Sparkles, Car, Clock, Percent, Calculator, Radio
+  Sparkles, Car, Clock, Percent, Calculator, Radio, Maximize2
 } from 'lucide-react';
 import { calcTripCostDetails, formatLKR } from '../utils/calculations';
 import LiveGpsMeter from './LiveGpsMeter';
 
-export default function TripCostTab({ t, settings, setSettings }) {
+export default function TripCostTab({ t, settings, setSettings, onLaunchFullScreen }) {
   const [meterMode, setMeterMode] = useState('manual'); // 'manual' | 'gps'
   const [calcMode, setCalcMode] = useState('direct'); // 'direct' | 'odometer'
   const [distance, setDistance] = useState('');
@@ -122,6 +122,18 @@ export default function TripCostTab({ t, settings, setSettings }) {
           </button>
         )}
       </div>
+
+      {/* Prominent Full-Screen GPS Meter Launch Button */}
+      {onLaunchFullScreen && (
+        <button
+          type="button"
+          onClick={onLaunchFullScreen}
+          className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-cyan-600 hover:from-emerald-600 hover:to-cyan-700 active:scale-[0.98] text-white font-extrabold text-sm shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition-all"
+        >
+          <Maximize2 className="w-4 h-4 shrink-0" />
+          <span>{t.launchFullScreenMeter || 'Launch Full-Screen GPS Meter'}</span>
+        </button>
+      )}
 
       {/* Top Mode Switch: Manual Estimate | Live GPS Meter */}
       <div className="flex bg-slate-900 border border-slate-800 rounded-xl p-1 gap-1 shadow-md">

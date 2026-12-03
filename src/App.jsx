@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
-import { TrendingUp, Zap, Settings as SettingsIcon, Globe, Navigation } from 'lucide-react';
+import { TrendingUp, Zap, Settings as SettingsIcon, Globe, Navigation, Gauge } from 'lucide-react';
 import translations from './translations';
 import SettingsTab, { loadSettings, saveSettings } from './components/Settings';
 import TrackerTab from './components/Tracker';
 import HireCheckTab from './components/HireCheck';
 import TripCostTab from './components/TripCost';
+import LiveGpsMeter from './components/LiveGpsMeter';
 
 const LANG_KEY = 'rideprofit_lang_v1';
 
@@ -19,6 +20,7 @@ function App() {
 
   const [activeTab, setActiveTab] = useState('tracker');
   const [settings, setSettings] = useState(loadSettings);
+  const [showFullScreenMeter, setShowFullScreenMeter] = useState(false);
 
   const t = translations[lang] || translations.en;
 
@@ -62,15 +64,27 @@ function App() {
           </div>
         </div>
 
-        {/* Bilingual Toggle Button */}
-        <button
-          onClick={toggleLang}
-          aria-label="Toggle language"
-          className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700/80 px-3 py-1.5 rounded-full text-xs font-bold text-slate-200 transition-all active:scale-95 shadow-sm"
-        >
-          <Globe className="w-3.5 h-3.5 text-emerald-400" />
-          <span>{lang === 'en' ? 'සිංහල' : 'English'}</span>
-        </button>
+        {/* Header Actions: Quick-Launch GPS Meter + Bilingual Toggle */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowFullScreenMeter(true)}
+            title={t.launchFullScreenMeter || 'Launch Full-Screen GPS Meter'}
+            aria-label={t.launchFullScreenMeter || 'Launch Full-Screen GPS Meter'}
+            className="w-8 h-8 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 flex items-center justify-center text-emerald-400 transition-all active:scale-95 shadow-sm"
+          >
+            <Gauge className="w-4 h-4" />
+          </button>
+
+          <button
+            onClick={toggleLang}
+            aria-label="Toggle language"
+            className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700/80 px-3 py-1.5 rounded-full text-xs font-bold text-slate-200 transition-all active:scale-95 shadow-sm"
+          >
+            <Globe className="w-3.5 h-3.5 text-emerald-400" />
+            <span>{lang === 'en' ? 'සිංහල' : 'English'}</span>
+          </button>
+        </div>
       </header>
 
       {/* Main Content Area with proper padding so titles are never clipped */}
@@ -82,12 +96,28 @@ function App() {
           <HireCheckTab t={t} settings={settings} />
         )}
         {activeTab === 'tripCost' && (
-          <TripCostTab t={t} settings={settings} setSettings={setSettings} />
+          <TripCostTab
+            t={t}
+            settings={settings}
+            setSettings={setSettings}
+            onLaunchFullScreen={() => setShowFullScreenMeter(true)}
+          />
         )}
         {activeTab === 'settings' && (
           <SettingsTab t={t} settings={settings} setSettings={setSettings} />
         )}
       </main>
+
+      {/* Full-Screen Cockpit GPS Taximeter Overlay */}
+      {showFullScreenMeter && (
+        <LiveGpsMeter
+          t={t}
+          settings={settings}
+          setSettings={setSettings}
+          isFullScreen
+          onClose={() => setShowFullScreenMeter(false)}
+        />
+      )}
 
       {/* Sleek Frosted Glass Bottom Navigation Bar */}
       <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-slate-900/95 backdrop-blur-md border-t border-slate-800/90 z-50 px-1.5 py-1.5">
