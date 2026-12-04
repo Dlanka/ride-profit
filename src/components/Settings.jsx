@@ -27,6 +27,7 @@ export function loadSettings() {
         firstKmFare: isThreeWheeler ? 100 : 75,
         secondKmRate: isThreeWheeler ? 85 : 55,
         waitingRatePerMin: isThreeWheeler ? 5 : 4,
+        enableWaitingCharge: true,
         targetMode: 'simple',
         dailyTarget: 4040,
         monthlyFixedExpenses: 71000,
@@ -95,6 +96,7 @@ export default function SettingsTab({ t, settings, setSettings }) {
         firstKmFare: preset.firstKmFare,
         secondKmRate: preset.secondKmRate,
         waitingRatePerMin: preset.waitingRatePerMin ?? (type === 'threeWheeler' ? 5 : 4),
+        enableWaitingCharge: localSettings.enableWaitingCharge ?? true,
         defaultCommission: localSettings.defaultCommission ?? 16,
         defaultDeduction: localSettings.defaultDeduction ?? 0,
         serviceInterval: preset.serviceInterval || localSettings.serviceInterval || 2500,
@@ -594,7 +596,7 @@ export default function SettingsTab({ t, settings, setSettings }) {
           </div>
 
           {/* Waiting Charge per Minute */}
-          <div className="col-span-2 sm:col-span-1">
+          <div className={`col-span-2 sm:col-span-1 transition-opacity ${localSettings.enableWaitingCharge === false ? 'opacity-45' : ''}`}>
             <label className="text-xs font-semibold text-slate-300 flex items-center gap-1 mb-1.5 h-5">
               <span className="truncate">{t.waitingRatePerMin}</span>
             </label>
@@ -614,6 +616,42 @@ export default function SettingsTab({ t, settings, setSettings }) {
             <p className="text-[9px] text-slate-500 mt-1 truncate">
               {localSettings.vehicleType === 'threeWheeler' ? 'Default: 5 LKR/min' : 'Default: 4 LKR/min'}
             </p>
+          </div>
+        </div>
+
+        {/* Enable Waiting Charge Toggle Switch */}
+        <div
+          role="switch"
+          aria-checked={localSettings.enableWaitingCharge !== false}
+          tabIndex={0}
+          onClick={() => updateField('enableWaitingCharge', localSettings.enableWaitingCharge === false)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              updateField('enableWaitingCharge', localSettings.enableWaitingCharge === false);
+            }
+          }}
+          className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer select-none transition-all ${
+            localSettings.enableWaitingCharge !== false
+              ? 'bg-amber-500/10 border-amber-500/40'
+              : 'bg-slate-950/70 border-slate-800 hover:border-slate-700'
+          }`}
+        >
+          <div className="pr-3">
+            <p className={`text-xs font-bold leading-tight ${
+              localSettings.enableWaitingCharge !== false ? 'text-amber-300' : 'text-slate-400'
+            }`}>
+              {t.enableWaitingCharge}
+            </p>
+            <p className="text-[10px] text-slate-500 mt-0.5">{t.enableWaitingChargeSub}</p>
+          </div>
+
+          <div className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 ${
+            localSettings.enableWaitingCharge !== false ? 'bg-amber-500' : 'bg-slate-700'
+          }`}>
+            <div className={`w-5 h-5 rounded-full bg-white shadow-sm transition-transform ${
+              localSettings.enableWaitingCharge !== false ? 'translate-x-5' : 'translate-x-0'
+            }`} />
           </div>
         </div>
       </div>

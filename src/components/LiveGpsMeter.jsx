@@ -31,6 +31,7 @@ export default function LiveGpsMeter({
   const [speedKmh, setSpeedKmh] = useState(0);
   const [speedMs, setSpeedMs] = useState(0);
   const [waitingSeconds, setWaitingSeconds] = useState(0);
+  const [waitBillingEnabled, setWaitBillingEnabled] = useState(() => settings?.enableWaitingCharge !== false);
   const [signalStatus, setSignalStatus] = useState('idle'); // 'idle' | 'searching' | 'good' | 'error'
   const [gpsError, setGpsError] = useState('');
   const [wakeLockActive, setWakeLockActive] = useState(false);
@@ -46,6 +47,12 @@ export default function LiveGpsMeter({
   useEffect(() => {
     statusRef.current = status;
   }, [status]);
+
+  useEffect(() => {
+    if (status === 'idle') {
+      setWaitBillingEnabled(settings?.enableWaitingCharge !== false);
+    }
+  }, [settings?.enableWaitingCharge, status]);
 
   const showToast = (msg) => {
     setToast(msg);
@@ -65,7 +72,7 @@ export default function LiveGpsMeter({
     return Math.max(firstKmFare, calcMeterFare(distanceKm, firstKmFare, secondKmRate));
   }, [status, distanceKm, firstKmFare, secondKmRate]);
 
-  const waitingCharge = (waitingSeconds / 60) * waitingRatePerMin;
+  const waitingCharge = waitBillingEnabled ? (waitingSeconds / 60) * waitingRatePerMin : 0;
   const totalLiveFare = distanceFare + waitingCharge;
 
   // Running cost & profit estimates
@@ -120,16 +127,16 @@ export default function LiveGpsMeter({
     };
   }, [isFullScreen]);
 
-  // Auto-waiting 1-second timer when hire is running and speed < 1.4 m/s (~5 km/h)
+  // Auto-waiting 1-second timer when hire is active & wait billing is ON (speed < 1.4 m/s or paused)
   useEffect(() => {
-    if (status !== 'running') return;
+    if ((status !== 'running' && status !== 'paused') || !waitBillingEnabled) return;
     const interval = setInterval(() => {
-      if (speedMsRef.current < 1.4) {
+      if (status === 'paused' || speedMsRef.current < 1.4) {
         setWaitingSeconds((prev) => prev + 1);
       }
     }, 1000);
     return () => clearInterval(interval);
-  }, [status]);
+  }, [status, waitBillingEnabled]);
 
   // Stop GPS watcher helper
   const stopWatchingGps = () => {
@@ -226,6 +233,7 @@ export default function LiveGpsMeter({
     setSpeedKmh(0);
     setSpeedMs(0);
     setWaitingSeconds(0);
+    setWaitBillingEnabled(settings?.enableWaitingCharge !== false);
     setSavedToTracker(false);
     lastCoordsRef.current = null;
     speedMsRef.current = 0;
@@ -271,6 +279,7 @@ export default function LiveGpsMeter({
     setSpeedKmh(0);
     setSpeedMs(0);
     setWaitingSeconds(0);
+    setWaitBillingEnabled(settings?.enableWaitingCharge !== false);
     setSignalStatus('idle');
     setGpsError('');
     setSavedToTracker(false);
@@ -433,19 +442,35 @@ export default function LiveGpsMeter({
               {totalLiveFare.toFixed(2)}
             </div>
 
-            {/* Subtle Rate Card Footer + Driver-Only Profit Pill */}
+            {/* Subtle Rate Card Footer + Wait Billing Pill + Driver-Only Profit Pill */}
             <div className="mt-3 space-y-2 w-full">
               <p className="text-[11px] text-slate-400 font-mono">
-                1st km: <strong className="text-slate-200">LKR {firstKmFare}</strong> • After: <strong className="text-slate-200">LKR {secondKmRate}/km</strong> • Wait: <strong className="text-slate-200">LKR {waitingRatePerMin}/min</strong>
+                1st km: <strong className="text-slate-200">LKR {firstKmFare}</strong> • After: <strong className="text-slate-200">LKR {secondKmRate}/km</strong> • Wait: <strong className={waitBillingEnabled ? 'text-amber-300' : 'text-slate-500 line-through'}>LKR {waitingRatePerMin}/min</strong>
               </p>
-              {status !== 'idle' && (
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-950/80 border border-slate-800 text-[11px] font-mono">
-                  <span className="text-slate-400">{t.cockpitEstProfit || 'Est. Profit:'}</span>
-                  <span className={`font-bold ${estNetProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                    {estNetProfit >= 0 ? '+' : ''}{formatLKR(estNetProfit)}
-                  </span>
-                </div>
-              )}
+
+              <div className="flex items-center justify-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setWaitBillingEnabled((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-bold transition-all active:scale-95 ${
+                    waitBillingEnabled
+                      ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
+                      : 'bg-slate-900 border-slate-700 text-slate-400'
+                  }`}
+                >
+                  <Clock className="w-3 h-3" />
+                  <span>{waitBillingEnabled ? (t.waitBillingOn || 'Wait Billing: ON') : (t.waitBillingOff || 'Wait Billing: OFF')}</span>
+                </button>
+
+                {status !== 'idle' && (
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-950/80 border border-slate-800 text-[11px] font-mono">
+                    <span className="text-slate-400">{t.cockpitEstProfit || 'Est. Profit:'}</span>
+                    <span className={`font-bold ${estNetProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                      {estNetProfit >= 0 ? '+' : ''}{formatLKR(estNetProfit)}
+                    </span>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -464,14 +489,29 @@ export default function LiveGpsMeter({
           </div>
 
           {/* Waiting Time */}
-          <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 flex flex-col items-center justify-center text-center shadow-lg">
+          <div className={`border rounded-2xl p-3 flex flex-col items-center justify-center text-center shadow-lg transition-all ${
+            waitBillingEnabled
+              ? 'bg-slate-900/90 border-slate-800'
+              : 'bg-slate-950/60 border-slate-800/60 opacity-60'
+          }`}>
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
               {t.gpsWaitingLabel || 'Waiting'}
             </span>
-            <span className="text-3xl sm:text-4xl font-black font-mono tabular-nums text-amber-400 leading-none">
-              {formatMMSS(waitingSeconds)}
-            </span>
-            <span className="text-[11px] font-mono text-slate-500 mt-1">mm:ss</span>
+            {waitBillingEnabled ? (
+              <>
+                <span className="text-3xl sm:text-4xl font-black font-mono tabular-nums text-amber-400 leading-none">
+                  {formatMMSS(waitingSeconds)}
+                </span>
+                <span className="text-[11px] font-mono text-slate-500 mt-1">mm:ss</span>
+              </>
+            ) : (
+              <>
+                <span className="text-2xl sm:text-3xl font-black font-mono text-slate-500 leading-none">
+                  OFF
+                </span>
+                <span className="text-[10px] font-mono text-slate-600 mt-1">{formatMMSS(waitingSeconds)}</span>
+              </>
+            )}
           </div>
 
           {/* Live Speed */}
@@ -686,6 +726,17 @@ export default function LiveGpsMeter({
           </div>
 
           <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setWaitBillingEnabled((v) => !v)}
+              className={`text-[10px] px-2 py-0.5 rounded-full border font-bold transition-all active:scale-95 ${
+                waitBillingEnabled
+                  ? 'bg-amber-500/20 border-amber-500/40 text-amber-300'
+                  : 'bg-slate-950 border-slate-800 text-slate-500'
+              }`}
+            >
+              {waitBillingEnabled ? (t.waitBillingOn || 'Wait Billing: ON') : (t.waitBillingOff || 'Wait Billing: OFF')}
+            </button>
             <span className={`text-[10px] px-2 py-0.5 rounded-full bg-slate-950 border border-slate-800 font-mono font-bold ${gpsSignalBadge.text}`}>
               {gpsSignalBadge.label}
             </span>
@@ -702,7 +753,7 @@ export default function LiveGpsMeter({
           }`}>
             {totalLiveFare.toFixed(2)}
           </div>
-          {status === 'running' && speedMs < 1.4 && (
+          {status === 'running' && waitBillingEnabled && speedMs < 1.4 && (
             <div className="inline-flex items-center gap-1.5 mt-1 px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-[10px] text-amber-300 font-semibold">
               <Clock className="w-3 h-3 text-amber-400" />
               <span>{t.gpsAutoWaitingActive || 'Auto-waiting active (speed < 5 km/h)'}</span>
@@ -721,12 +772,16 @@ export default function LiveGpsMeter({
             </span>
           </div>
 
-          <div className="bg-slate-950/80 border border-slate-800/80 rounded-xl p-2.5 text-center">
+          <div className={`border rounded-xl p-2.5 text-center transition-all ${
+            waitBillingEnabled
+              ? 'bg-slate-950/80 border-slate-800/80'
+              : 'bg-slate-950/40 border-slate-800/50 opacity-60'
+          }`}>
             <span className="text-[10px] text-slate-400 font-semibold block mb-0.5">
               {t.gpsWaitingLabel || 'Waiting'}
             </span>
-            <span className="text-base font-black font-mono tabular-nums text-amber-300">
-              {formatMMSS(waitingSeconds)}
+            <span className={`text-base font-black font-mono tabular-nums ${waitBillingEnabled ? 'text-amber-300' : 'text-slate-500'}`}>
+              {waitBillingEnabled ? formatMMSS(waitingSeconds) : 'OFF'}
             </span>
           </div>
 
